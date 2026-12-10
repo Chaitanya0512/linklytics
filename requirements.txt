@@ -5,6 +5,7 @@ uvicorn[standard]==0.56.0
 # Database
 SQLAlchemy==2.1.10
 psycopg2-binary==2.9.13
+alembic==1.20.1
 
 # Configuration
 pydantic-settings==2.16.4

@@ -4,6 +4,8 @@
 ![FastAPI](https://img.shields.io/badge/FastAPI-Backend-009688)
 ![PostgreSQL](https://img.shields.io/badge/Database-PostgreSQL-336791)
 ![SQLAlchemy](https://img.shields.io/badge/ORM-SQLAlchemy-red)
+![Docker](https://img.shields.io/badge/Docker-Containerized-2496ED)
+![Alembic](https://img.shields.io/badge/Migrations-Alembic-blue)
 ![Tests](https://img.shields.io/badge/Tests-12%20Passed-success)
 ![Coverage](https://img.shields.io/badge/Coverage-97%25-brightgreen)
 ![Version](https://img.shields.io/badge/Version-1.0.0-orange)
@@ -23,6 +25,8 @@ It allows users to convert long URLs into short, shareable links and track their
 - **URL Management:** Create, list, and delete shortened URLs.
 - **Input Validation:** Validate submitted URLs using Pydantic.
 - **Error Handling:** Handle invalid URLs and non-existent short codes.
+- **Database Migrations:** Manage database schema changes using Alembic.
+- **Containerization:** Package and run the application and database using Docker Compose.
 - **Automated Testing:** Test API endpoints and business logic using Pytest.
 
 ---
@@ -35,10 +39,12 @@ It allows users to convert long URLs into short, shareable links and track their
 | Backend Framework | FastAPI |
 | Database | PostgreSQL |
 | ORM | SQLAlchemy |
+| Database Migrations | Alembic |
 | Validation | Pydantic |
 | Database Driver | Psycopg2 |
 | ASGI Server | Uvicorn |
 | Configuration | Pydantic Settings, python-dotenv |
+| Containerization | Docker, Docker Compose |
 | Testing | Pytest, HTTPX, pytest-cov |
 | API Documentation | Swagger UI / OpenAPI |
 | Version Control | Git, GitHub |
@@ -68,6 +74,11 @@ flowchart TD
 
     H --> I[URLs Table]
     H --> J[Clicks Table]
+
+    K[Alembic] --> H
+
+    L[Docker Compose] --> B
+    L --> H
 ```
 
 ### Architecture Components
@@ -81,8 +92,10 @@ flowchart TD
 | Models | Defines database tables and relationships |
 | SQLAlchemy | Handles ORM operations and database communication |
 | PostgreSQL | Stores URLs and click activity |
+| Alembic | Manages version-controlled database migrations |
 | Utilities | Generates unique short codes |
 | Core | Manages application configuration and database connections |
+| Docker Compose | Manages application and database containers |
 
 ---
 
@@ -93,6 +106,7 @@ linklytics/
 │
 ├── app/
 │   ├── core/
+│   │   ├── __init__.py
 │   │   ├── config.py
 │   │   └── database.py
 │   │
@@ -123,18 +137,31 @@ linklytics/
 │   ├── __init__.py
 │   └── main.py
 │
+├── migrations/
+│   ├── versions/
+│   │   └── 1510cf0f23e8_create_urls_and_clicks_tables.py
+│   ├── env.py
+│   ├── script.py.mako
+│   └── README
+│
 ├── tests/
 │   ├── __init__.py
 │   ├── conftest.py
 │   ├── test_urls.py
 │   └── test_analytics.py
 │
+├── .dockerignore
 ├── .env.example
 ├── .gitignore
+├── alembic.ini
+├── Dockerfile
+├── compose.yaml
 ├── create_tables.py
 ├── requirements.txt
 └── README.md
 ```
+
+**Note:** `create_tables.py` is retained as a legacy helper. Alembic is now the recommended method for creating and updating database schemas.
 
 ---
 
@@ -340,13 +367,15 @@ GET /health
 
 ## Installation and Setup
 
-Follow these instructions to run Linklytics locally.
+Linklytics can be run using Docker Compose or a local Python environment.
 
 ### Prerequisites
 
-- Python 3.x
-- PostgreSQL
 - Git
+- Docker Engine
+- Docker Compose
+
+For local development, Python 3.12+ and PostgreSQL are also required.
 
 ### 1. Clone the Repository
 
@@ -356,9 +385,154 @@ git clone https://github.com/Chaitanya0512/linklytics.git
 cd linklytics
 ```
 
-Replace `YOUR_USERNAME` with your GitHub username.
+### 2. Configure Environment Variables
 
-### 2. Create a Virtual Environment
+Create your environment file:
+
+```bash
+cp .env.example .env
+```
+
+Update `.env` with your own database credentials.
+
+The Docker Compose configuration uses the following environment variables:
+
+```env
+POSTGRES_USER=linklytics_user
+POSTGRES_PASSWORD=your_strong_password
+POSTGRES_DB=linklytics_db
+
+DATABASE_URL=postgresql+psycopg2://linklytics_user:your_strong_password@db:5432/linklytics_db
+TEST_DATABASE_URL=postgresql+psycopg2://linklytics_user:your_strong_password@db:5432/linklytics_test
+```
+
+Replace the placeholder password consistently in the database configuration.
+
+Never commit your `.env` file to GitHub.
+
+### 3. Build and Start Containers
+
+Build the application image and start the application and database:
+
+```bash
+docker compose up -d --build
+```
+
+Check running containers:
+
+```bash
+docker compose ps
+```
+
+View application logs:
+
+```bash
+docker compose logs -f api
+```
+
+### 4. Run Database Migrations
+
+Apply the available Alembic migrations:
+
+```bash
+docker compose exec api alembic upgrade head
+```
+
+This creates the required database tables for a fresh database.
+
+Check the current migration revision:
+
+```bash
+docker compose exec api alembic current
+```
+
+### 5. Access the Application
+
+The application will be available at:
+
+```text
+http://127.0.0.1:8000
+```
+
+Swagger UI:
+
+```text
+http://127.0.0.1:8000/docs
+```
+
+OpenAPI documentation:
+
+```text
+http://127.0.0.1:8000/openapi.json
+```
+
+### 6. Stop Containers
+
+```bash
+docker compose down
+```
+
+The PostgreSQL data is stored in a Docker named volume and is preserved when containers are stopped using this command.
+
+---
+
+## Database Migrations with Alembic
+
+Linklytics uses Alembic to manage database schema changes.
+
+Alembic tracks database changes through migration files, allowing schema updates to be applied in a controlled and versioned manner.
+
+### Check Current Migration
+
+```bash
+alembic current
+```
+
+### View Migration History
+
+```bash
+alembic history
+```
+
+### Generate a New Migration
+
+After modifying SQLAlchemy models, generate a migration:
+
+```bash
+alembic revision --autogenerate -m "describe your changes"
+```
+
+### Apply Migrations
+
+```bash
+alembic upgrade head
+```
+
+### Roll Back One Migration
+
+```bash
+alembic downgrade -1
+```
+
+### Check for Model and Schema Differences
+
+```bash
+alembic check
+```
+
+**Important:** In the Docker setup, run Alembic commands inside the API container so it can resolve the PostgreSQL service hostname `db`.
+
+When generating a migration inside the container, copy the generated migration file into the host project's `migrations/versions/` directory and commit it to version control.
+
+For an existing database whose schema was created before Alembic was introduced, register the existing schema once using `alembic stamp head` after verifying that it matches the initial migration. Do not use this command as a replacement for applying migrations to a fresh database.
+
+---
+
+## Local Development Setup
+
+To run the application without Docker:
+
+### 1. Create a Virtual Environment
 
 ```bash
 python -m venv venv
@@ -378,46 +552,30 @@ source venv/bin/activate
 venv\Scripts\activate
 ```
 
-### 3. Install Dependencies
+### 2. Install Dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### 4. Configure PostgreSQL
+### 3. Configure PostgreSQL
 
-Create a PostgreSQL database:
+Create the development and test databases:
 
 ```sql
 CREATE DATABASE linklytics_db;
+CREATE DATABASE linklytics_test;
 ```
 
-Create a database user and grant the necessary privileges, or use an existing PostgreSQL user.
+Configure `DATABASE_URL` and `TEST_DATABASE_URL` in `.env` using a PostgreSQL hostname reachable from your host machine, such as `localhost`.
 
-### 5. Configure Environment Variables
-
-Create a `.env` file in the project root:
-
-```env
-DATABASE_URL=postgresql+psycopg2://username:password@localhost:5432/linklytics_db
-TEST_DATABASE_URL=postgresql+psycopg2://username:password@localhost:5432/linklytics_test
-```
-
-Replace the database username and password with your PostgreSQL credentials.
-
-Never commit your `.env` file to GitHub.
-
-### 6. Create Database Tables
-
-Run:
+### 4. Apply Migrations
 
 ```bash
-python create_tables.py
+alembic upgrade head
 ```
 
-This creates the required database tables using SQLAlchemy metadata.
-
-### 7. Start the Application
+### 5. Start the Application
 
 ```bash
 uvicorn app.main:app --reload
@@ -484,7 +642,6 @@ Potential enhancements for future versions:
 - Advanced analytics with geographic and device information.
 - Redis caching for frequently accessed URLs.
 - Rate limiting and abuse prevention.
-- Docker and Docker Compose support.
 - Automated CI/CD using GitHub Actions.
 - Cloud deployment.
 
@@ -494,7 +651,7 @@ Potential enhancements for future versions:
 
 **Linklytics v1.0.0**
 
-Initial release featuring URL shortening, redirection, click tracking, and analytics.
+Initial release featuring URL shortening, redirection, click tracking, analytics, Docker containerization, and database migrations.
 
 ---
 
@@ -502,8 +659,8 @@ Initial release featuring URL shortening, redirection, click tracking, and analy
 
 **Chaitanya Vardhan Telukutla**
 
-GitHub: [Add your GitHub profile URL](https://github.com/Chaitanya0512)
+GitHub: [Chaitanya0512](https://github.com/Chaitanya0512)
 
 ---
 
-*Built with Python, FastAPI, and PostgreSQL.*
+*Built with Python, FastAPI, PostgreSQL, and Docker.*
