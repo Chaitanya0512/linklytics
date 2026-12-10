@@ -7,12 +7,22 @@
 ![Docker](https://img.shields.io/badge/Docker-Containerized-2496ED)
 ![Alembic](https://img.shields.io/badge/Migrations-Alembic-blue)
 ![Tests](https://img.shields.io/badge/Tests-12%20Passed-success)
-![Coverage](https://img.shields.io/badge/Coverage-97%25-brightgreen)
+![Coverage](https://img.shields.io/badge/Coverage-93%25-brightgreen)
 ![Version](https://img.shields.io/badge/Version-1.0.0-orange)
 
 Linklytics is a backend-focused URL shortening and analytics platform built using Python, FastAPI, and PostgreSQL.
 
 It allows users to convert long URLs into short, shareable links and track their usage through click analytics. The application provides RESTful APIs for URL management, redirection, and analytics.
+
+---
+
+## Live Deployment
+
+**Base URL:** https://linklytics-api-64t2.onrender.com
+
+**API Documentation:** https://linklytics-api-64t2.onrender.com/docs
+
+**Health Check:** https://linklytics-api-64t2.onrender.com/health
 
 ---
 
@@ -156,12 +166,9 @@ linklytics/
 ├── alembic.ini
 ├── Dockerfile
 ├── compose.yaml
-├── create_tables.py
 ├── requirements.txt
 └── README.md
 ```
-
-**Note:** `create_tables.py` is retained as a legacy helper. Alembic is now the recommended method for creating and updating database schemas.
 
 ---
 
@@ -403,7 +410,7 @@ POSTGRES_PASSWORD=your_strong_password
 POSTGRES_DB=linklytics_db
 
 DATABASE_URL=postgresql+psycopg2://linklytics_user:your_strong_password@db:5432/linklytics_db
-TEST_DATABASE_URL=postgresql+psycopg2://linklytics_user:your_strong_password@db:5432/linklytics_test
+TEST_DATABASE_URL=postgresql+psycopg2://linklytics_user:your_strong_password@localhost:5433/linklytics_test
 ```
 
 Replace the placeholder password consistently in the database configuration.
@@ -628,7 +635,7 @@ The current test suite contains 12 passing tests.
 | Total Tests | 12 |
 | Passed | 12 |
 | Failed | 0 |
-| Code Coverage | 97% |
+| Code Coverage | 93% |
 
 ---
 
@@ -643,7 +650,6 @@ Potential enhancements for future versions:
 - Redis caching for frequently accessed URLs.
 - Rate limiting and abuse prevention.
 - Automated CI/CD using GitHub Actions.
-- Cloud deployment.
 
 ---
 
