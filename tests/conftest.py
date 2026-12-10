@@ -10,6 +10,9 @@ from app.models import URL, Click
 from app.main import app
 
 
+if not settings.TEST_DATABASE_URL:
+    raise RuntimeError("TEST_DATABASE_URL must be configured to run tests")
+
 # Create a separate engine for testing
 test_engine = create_engine(
     settings.TEST_DATABASE_URL,
